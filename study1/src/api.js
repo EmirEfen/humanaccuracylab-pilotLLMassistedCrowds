@@ -1,0 +1,65 @@
+// Thin wrappers around the Netlify Functions. All calls are relative so this
+// works identically in `netlify dev` and in production.
+
+const FN_BASE = '/.netlify/functions';
+
+async function asJson(res) {
+  const text = await res.text();
+  let body;
+  try {
+    body = text ? JSON.parse(text) : {};
+  } catch {
+    body = { raw: text };
+  }
+  if (!res.ok) {
+    const message = body?.error || `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return body;
+}
+
+export async function assignParticipant(prolificPid) {
+  const params = new URLSearchParams();
+  if (prolificPid) params.set('prolific_pid', prolificPid);
+  const qs = params.toString();
+  const res = await fetch(`${FN_BASE}/assign${qs ? `?${qs}` : ''}`);
+  return asJson(res);
+}
+
+export async function submitResponse({ participantId, questionId, questionType, answerValue }) {
+  const res = await fetch(`${FN_BASE}/submit-response`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      participant_id: participantId,
+      question_id: questionId,
+      question_type: questionType,
+      answer_value: answerValue
+    })
+  });
+  return asJson(res);
+}
+
+export async function sendChatMessage({ participantId, message }) {
+  const res = await fetch(`${FN_BASE}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participant_id: participantId, message })
+  });
+  return asJson(res);
+}
+
+export async function completeParticipant(participantId) {
+  const res = await fetch(`${FN_BASE}/complete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participant_id: participantId })
+  });
+  return asJson(res);
+}
+
+export async function fetchQuestions() {
+  const res = await fetch('/config/questions.json');
+  if (!res.ok) throw new Error('Could not load question config');
+  return res.json();
+}

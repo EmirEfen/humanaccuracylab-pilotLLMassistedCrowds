@@ -1,0 +1,88 @@
+import { getSupabaseClient } from './lib/supabase.js';
+import { callAnthropic, callOpenAI } from './lib/llm.js';
+
+const MAX_MESSAGE_LENGTH = 500;
+const MAX_USER_MESSAGES = 10;
+
+export async function handler(event) {
+  if (event.httpMethod !== 'POST') {
+    return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
+  }
+
+  let body;
+  try {
+    body = JSON.parse(event.body || '{}');
+  } catch {
+    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON body' }) };
+  }
+
+  const { participant_id, message } = body;
+
+  if (!participant_id || typeof message !== 'string' || !message.trim()) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'participant_id and message are required' }) };
+  }
+
+  // --- Server-side checks BEFORE calling any LLM API ---
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return { statusCode: 400, body: JSON.stringify({ error: `message exceeds ${MAX_MESSAGE_LENGTH} characters` }) };
+  }
+
+  try {
+    const supabase = getSupabaseClient();
+
+    const { data: participant, error: participantError } = await supabase
+      .from('participants')
+      .select('condition')
+      .eq('id', participant_id)
+      .single();
+
+    if (participantError || !participant) {
+      return { statusCode: 404, body: JSON.stringify({ error: 'participant not found' }) };
+    }
+
+    if (participant.condition === 'control') {
+      return { statusCode: 403, body: JSON.stringify({ error: 'chat is not available for this condition' }) };
+    }
+
+    const { count: userMessageCount, error: countError } = await supabase
+      .from('llm_messages')
+      .select('id', { count: 'exact', head: true })
+      .eq('participant_id', participant_id)
+      .eq('role', 'user');
+
+    if (countError) throw new Error(countError.message);
+
+    if ((userMessageCount ?? 0) >= MAX_USER_MESSAGES) {
+      return { statusCode: 403, body: JSON.stringify({ error: `message limit of ${MAX_USER_MESSAGES} reached` }) };
+    }
+
+    // Determine next message_index (single incrementing counter per participant).
+    const { data: lastMessage, error: lastError } = await supabase
+      .from('llm_messages')
+      .select('message_index')
+      .eq('participant_id', participant_id)
+      .order('message_index', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (lastError) throw new Error(lastError.message);
+
+    const nextIndex = (lastMessage?.message_index ?? -1) + 1;
+
+    const reply =
+      participant.condition === 'llm_anthropic'
+        ? await callAnthropic(message)
+        : await callOpenAI(message);
+
+    const { error: insertError } = await supabase.from('llm_messages').insert([
+      { participant_id, role: 'user', content: message, message_index: nextIndex },
+      { participant_id, role: 'assistant', content: reply, message_index: nextIndex + 1 }
+    ]);
+
+    if (insertError) throw new Error(insertError.message);
+
+    return { statusCode: 200, body: JSON.stringify({ reply }) };
+  } catch (err) {
+    return { statusCode: 500, body: JSON.stringify({ error: err.message }) };
+  }
+}

@@ -1,0 +1,4 @@
+[
+  { "id": "q1", "type": "probability", "text": "How likely is X to happen? (0-100)" },
+  { "id": "q2", "type": "free_text", "text": "Explain your reasoning." }
+]

@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { assignParticipant, fetchQuestions, submitResponse, completeParticipant } from './api.js';
+import ProbabilityQuestion from './components/ProbabilityQuestion.jsx';
+import FreeTextQuestion from './components/FreeTextQuestion.jsx';
+import ChatPanel from './components/ChatPanel.jsx';
+import CompletionScreen from './components/CompletionScreen.jsx';
+
+// Participant identity lives only in React state for the life of the tab —
+// no localStorage/sessionStorage, per the spec's no-persistence norm.
+export default function App() {
+  const [stage, setStage] = useState('loading'); // loading | active | complete | error
+  const [error, setError] = useState(null);
+  const [participant, setParticipant] = useState(null); // { internalId, condition }
+  const [questions, setQuestions] = useState([]);
+  const [index, setIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [completionCode, setCompletionCode] = useState(null);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const prolificPid = url.searchParams.get('PROLIFIC_PID') || undefined;
+
+    Promise.all([assignParticipant(prolificPid), fetchQuestions()])
+      .then(([assignRes, questionList]) => {
+        setParticipant({ internalId: assignRes.internal_id, condition: assignRes.condition });
+        setQuestions(questionList);
+        setStage('active');
+      })
+      .catch((err) => {
+        setError(err.message);
+        setStage('error');
+      });
+  }, []);
+
+  async function handleAnswer(answerValue) {
+    const question = questions[index];
+    setSubmitting(true);
+    setError(null);
+    try {
+      await submitResponse({
+        participantId: participant.internalId,
+        questionId: question.id,
+        questionType: question.type,
+        answerValue
+      });
+
+      if (index + 1 < questions.length) {
+        setIndex(index + 1);
+      } else {
+        const { completion_code } = await completeParticipant(participant.internalId);
+        setCompletionCode(completion_code);
+        setStage('complete');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const showChat = participant && (participant.condition === 'llm_anthropic' || participant.condition === 'llm_openai');
+
+  return (
+    <div className="app-shell">
+      {stage === 'loading' && <div className="card">Loading study…</div>}
+
+      {stage === 'error' && (
+        <div className="card">
+          <div className="error-banner">{error || 'Something went wrong.'}</div>
+        </div>
+      )}
+
+      {stage === 'active' && participant && questions.length > 0 && (
+        <div className="card">
+          <div className="meta-row">
+            <span>Question {index + 1} of {questions.length}</span>
+          </div>
+
+          {error && <div className="error-banner">{error}</div>}
+
+          {questions[index].type === 'probability' && (
+            <ProbabilityQuestion question={questions[index]} onSubmit={handleAnswer} submitting={submitting} />
+          )}
+          {questions[index].type === 'free_text' && (
+            <FreeTextQuestion question={questions[index]} onSubmit={handleAnswer} submitting={submitting} />
+          )}
+
+          {showChat && <ChatPanel participantId={participant.internalId} />}
+        </div>
+      )}
+
+      {stage === 'complete' && <CompletionScreen completionCode={completionCode} />}
+    </div>
+  );
+}
