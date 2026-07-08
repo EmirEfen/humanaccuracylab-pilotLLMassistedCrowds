@@ -11,7 +11,10 @@ create table participants (
   -- Not identifying data, so it stays on participants rather than participants_payment.
   source text check (source in ('prolific','student','curious')),
   consent_given boolean not null default false,
-  consent_at timestamptz
+  consent_at timestamptz,
+  -- created_at is the start time; completed_at (migration:
+  -- study1_add_completed_at) is set by /complete and is the end time.
+  completed_at timestamptz
 );
 
 -- GDPR boundary: participants_payment is a separate table from
@@ -25,7 +28,12 @@ create table responses (
   id uuid primary key default gen_random_uuid(),
   participant_id uuid not null references participants(id),
   question_id text not null,
-  question_type text not null check (question_type in ('probability','free_text')),
+  -- single_choice/numeric/multi_select/true_false added by migration
+  -- study1_add_demographics_question_types for the fixed post-prediction
+  -- questionnaire (gender, age, engagement methods, attention check).
+  -- multi_select answers are stored as a JSON string:
+  -- {"selected": ["looked_up_online","other"], "other_text": "..."}
+  question_type text not null check (question_type in ('probability','free_text','single_choice','numeric','multi_select','true_false')),
   answer_value text,
   created_at timestamptz not null default now()
 );
@@ -38,6 +46,20 @@ create table llm_messages (
   message_index int not null,
   created_at timestamptz not null default now()
 );
+
+-- Tab-switch / attention tracking (migration: study1_add_attention_events).
+-- Logged silently from the frontend via visibilitychange — not shown to
+-- participants. Query count per participant with:
+--   select participant_id, count(*) from attention_events
+--   where event_type = 'tab_hidden' group by participant_id;
+create table attention_events (
+  id uuid primary key default gen_random_uuid(),
+  participant_id uuid not null references participants(id),
+  event_type text not null check (event_type in ('tab_hidden','tab_visible')),
+  created_at timestamptz not null default now()
+);
+
+create index attention_events_participant_id_idx on attention_events(participant_id);
 
 create or replace function assign_and_create_participant(p_id uuid)
 returns text as $$

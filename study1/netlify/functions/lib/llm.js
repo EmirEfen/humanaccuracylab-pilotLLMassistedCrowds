@@ -8,11 +8,16 @@ this context.`;
 
 // Model names are env-configurable (with defaults below) rather than
 // hardcoded, so they can be changed from the Netlify dashboard without a
-// code deploy. Not specified in the spec, so defaults are a reasonable
-// starting point — swap via ANTHROPIC_MODEL / OPENAI_MODEL if you want
-// something else.
-const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-5';
-const DEFAULT_OPENAI_MODEL = 'gpt-4o-mini';
+// code deploy. Defaults are set to the cheapest current-generation model
+// from each provider (checked July 2026) since this is still the testing
+// period — swap via ANTHROPIC_MODEL / OPENAI_MODEL once you're ready to
+// pay for a stronger model for real data collection.
+// Anthropic: Claude Haiku 4.5 — $1/$5 per MTok (in/out), per
+// https://platform.claude.com/docs/en/about-claude/pricing
+// OpenAI: GPT-4.1 nano — $0.10/$0.40 per MTok (in/out), per
+// https://openai.com/api/pricing/
+const DEFAULT_ANTHROPIC_MODEL = 'claude-haiku-4-5-20251001';
+const DEFAULT_OPENAI_MODEL = 'gpt-4.1-nano';
 
 export async function callAnthropic(userMessage) {
   const apiKey = process.env.ANTHROPIC_API_KEY;

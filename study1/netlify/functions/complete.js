@@ -26,7 +26,7 @@ export async function handler(event) {
     const supabase = getSupabaseClient();
     const { error } = await supabase
       .from('participants')
-      .update({ completed: true })
+      .update({ completed: true, completed_at: new Date().toISOString() })
       .eq('id', participant_id);
 
     if (error) throw new Error(error.message);

@@ -47,9 +47,16 @@ export async function handler(event) {
 
     // Join responses -> participants on id only. participants_payment is
     // intentionally never referenced.
+    // Note: this is a single CSV covering every participant's responses (one
+    // row per response, not one file per participant). participant_started_at
+    // / participant_completed_at are repeated on every row for a given
+    // participant_id since they're joined in from participants — group by
+    // participant_id downstream if you want one line per participant.
     const { data, error } = await supabase
       .from('responses')
-      .select('id, participant_id, question_id, question_type, answer_value, created_at, participants(condition, completed, created_at)')
+      .select(
+        'id, participant_id, question_id, question_type, answer_value, created_at, participants(condition, completed, source, created_at, completed_at)'
+      )
       .order('participant_id', { ascending: true })
       .order('created_at', { ascending: true });
 
@@ -59,7 +66,10 @@ export async function handler(event) {
       response_id: r.id,
       participant_id: r.participant_id,
       condition: r.participants?.condition ?? '',
+      source: r.participants?.source ?? '',
       participant_completed: r.participants?.completed ?? '',
+      participant_started_at: r.participants?.created_at ?? '',
+      participant_completed_at: r.participants?.completed_at ?? '',
       question_id: r.question_id,
       question_type: r.question_type,
       answer_value: r.answer_value,
@@ -70,7 +80,10 @@ export async function handler(event) {
       'response_id',
       'participant_id',
       'condition',
+      'source',
       'participant_completed',
+      'participant_started_at',
+      'participant_completed_at',
       'question_id',
       'question_type',
       'answer_value',

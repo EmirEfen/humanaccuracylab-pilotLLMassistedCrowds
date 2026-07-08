@@ -1,27 +1,80 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { verifyTurnstile } from '../api.js';
 
-function randomOperand() {
-  return 1 + Math.floor(Math.random() * 9);
-}
+// Public site key — safe to expose client-side, that's how Turnstile works.
+// Set VITE_TURNSTILE_SITE_KEY in Netlify (and a local .env for `vite dev`).
+const SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY;
+const SCRIPT_ID = 'cf-turnstile-script';
 
 export default function WelcomeScreen({ onContinue }) {
-  const [operands, setOperands] = useState(() => [randomOperand(), randomOperand()]);
-  const [answer, setAnswer] = useState('');
+  const widgetHost = useRef(null);
+  const widgetId = useRef(null);
+  const [token, setToken] = useState(null);
   const [error, setError] = useState(null);
+  const [checking, setChecking] = useState(false);
 
-  function handleContinue() {
-    const [a, b] = operands;
-    if (Number(answer) === a + b) {
-      onContinue();
+  useEffect(() => {
+    if (!SITE_KEY) return; // no key configured — see error shown below
+
+    function renderWidget() {
+      if (widgetHost.current && window.turnstile && widgetId.current === null) {
+        widgetId.current = window.turnstile.render(widgetHost.current, {
+          sitekey: SITE_KEY,
+          callback: (t) => {
+            setToken(t);
+            setError(null);
+          },
+          'expired-callback': () => setToken(null),
+          'error-callback': () => setError('Verification widget could not load. Please refresh the page.')
+        });
+      }
+    }
+
+    if (window.turnstile) {
+      renderWidget();
       return;
     }
-    setError('That’s not quite right — please try again.');
-    setAnswer('');
-    setOperands([randomOperand(), randomOperand()]);
+
+    let script = document.getElementById(SCRIPT_ID);
+    if (!script) {
+      script = document.createElement('script');
+      script.id = SCRIPT_ID;
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js';
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+    script.addEventListener('load', renderWidget);
+    return () => script.removeEventListener('load', renderWidget);
+  }, []);
+
+  async function handleContinue() {
+    if (!token) {
+      setError('Please complete the verification above.');
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    try {
+      const { success } = await verifyTurnstile(token);
+      if (success) {
+        onContinue();
+        return;
+      }
+      setError('Verification failed — please try again.');
+      window.turnstile?.reset(widgetId.current);
+      setToken(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setChecking(false);
+    }
   }
 
   return (
     <div>
+      <img src="/hal-logo.png" alt="Human Accuracy Lab" className="hal-logo" />
+
       <div className="question-text">Welcome!</div>
       <p>
         Thank you for taking part in this study. The study will take about 10 minutes to
@@ -36,33 +89,26 @@ export default function WelcomeScreen({ onContinue }) {
       </p>
       <p>Provide the verification below and click on &rarr; to begin.</p>
 
-      <div className="verification-row">
-        <label htmlFor="verification-answer">
-          Verification: what is {operands[0]} + {operands[1]}?
-        </label>
-        <div className="verification-input-row">
-          <input
-            id="verification-answer"
-            type="number"
-            value={answer}
-            onChange={(e) => {
-              setAnswer(e.target.value);
-              if (error) setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleContinue();
-            }}
-          />
-          <button
-            className="arrow-button"
-            aria-label="Begin study"
-            disabled={answer === ''}
-            onClick={handleContinue}
-          >
-            &rarr;
-          </button>
+      {SITE_KEY ? (
+        <div ref={widgetHost} className="turnstile-widget" />
+      ) : (
+        <div className="error-banner">
+          Verification isn&rsquo;t configured yet (missing VITE_TURNSTILE_SITE_KEY) — the study
+          can&rsquo;t start until this is set.
         </div>
-        {error && <div className="error-banner">{error}</div>}
+      )}
+
+      {error && <div className="error-banner">{error}</div>}
+
+      <div style={{ marginTop: 16 }}>
+        <button
+          className="arrow-button"
+          aria-label="Begin study"
+          disabled={!token || checking}
+          onClick={handleContinue}
+        >
+          {checking ? '…' : '→'}
+        </button>
       </div>
     </div>
   );

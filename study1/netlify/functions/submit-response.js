@@ -1,6 +1,6 @@
 import { getSupabaseClient } from './lib/supabase.js';
 
-const VALID_TYPES = ['probability', 'free_text'];
+const VALID_TYPES = ['probability', 'free_text', 'single_choice', 'numeric', 'multi_select', 'true_false'];
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {

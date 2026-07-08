@@ -65,3 +65,23 @@ export async function fetchQuestions() {
   if (!res.ok) throw new Error('Could not load question config');
   return res.json();
 }
+
+export async function verifyTurnstile(token) {
+  const res = await fetch(`${FN_BASE}/verify-turnstile`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token })
+  });
+  return asJson(res);
+}
+
+export async function logAttentionEvent({ participantId, eventType }) {
+  // Fire-and-forget from the caller's perspective — a failed log call
+  // shouldn't block or error out the study for the participant.
+  const res = await fetch(`${FN_BASE}/log-event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ participant_id: participantId, event_type: eventType })
+  });
+  return asJson(res);
+}
