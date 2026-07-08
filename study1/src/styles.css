@@ -127,3 +127,87 @@ textarea {
   display: inline-block;
   margin-top: 12px;
 }
+
+.arrow-button {
+  font-size: 20px;
+  line-height: 1;
+  padding: 10px 22px;
+}
+
+.radio-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.radio-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.radio-option input {
+  width: auto;
+}
+
+.verification-row {
+  margin-top: 20px;
+}
+
+.verification-row label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.verification-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.verification-input-row input {
+  flex: 1;
+}
+
+.consent-box {
+  background: #ececec;
+  border-radius: 8px;
+  padding: 20px 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.consent-box p {
+  margin: 0 0 12px;
+}
+
+.consent-box ul {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+
+.consent-box li {
+  margin-bottom: 8px;
+}
+
+.consent-heading {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.consent-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  margin-top: 16px;
+  cursor: pointer;
+}
+
+.consent-checkbox input {
+  width: auto;
+}

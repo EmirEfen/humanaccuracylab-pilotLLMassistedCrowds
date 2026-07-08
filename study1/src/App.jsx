@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { assignParticipant, fetchQuestions, submitResponse, completeParticipant } from './api.js';
+import WelcomeScreen from './components/WelcomeScreen.jsx';
+import SourceScreen from './components/SourceScreen.jsx';
+import ProlificIdScreen from './components/ProlificIdScreen.jsx';
+import ConsentScreen from './components/ConsentScreen.jsx';
 import ProbabilityQuestion from './components/ProbabilityQuestion.jsx';
 import FreeTextQuestion from './components/FreeTextQuestion.jsx';
 import ChatPanel from './components/ChatPanel.jsx';
@@ -7,8 +11,12 @@ import CompletionScreen from './components/CompletionScreen.jsx';
 
 // Participant identity lives only in React state for the life of the tab —
 // no localStorage/sessionStorage, per the spec's no-persistence norm.
+//
+// Stage flow: welcome -> source -> [prolific_id] -> consent -> loading -> active -> complete
+// The /assign call (and the participant row it creates) is deferred until
+// consent is given, so nothing is written to the DB before that point.
 export default function App() {
-  const [stage, setStage] = useState('loading'); // loading | active | complete | error
+  const [stage, setStage] = useState('welcome');
   const [error, setError] = useState(null);
   const [participant, setParticipant] = useState(null); // { internalId, condition }
   const [questions, setQuestions] = useState([]);
@@ -16,21 +24,42 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [completionCode, setCompletionCode] = useState(null);
 
-  useEffect(() => {
+  const [source, setSource] = useState(null);
+  const [prolificId, setProlificId] = useState(() => {
     const url = new URL(window.location.href);
-    const prolificPid = url.searchParams.get('PROLIFIC_PID') || undefined;
+    return url.searchParams.get('PROLIFIC_PID') || '';
+  });
 
-    Promise.all([assignParticipant(prolificPid), fetchQuestions()])
-      .then(([assignRes, questionList]) => {
-        setParticipant({ internalId: assignRes.internal_id, condition: assignRes.condition });
-        setQuestions(questionList);
-        setStage('active');
-      })
-      .catch((err) => {
-        setError(err.message);
-        setStage('error');
-      });
-  }, []);
+  function handleSourceSelect(choice) {
+    setSource(choice);
+    setStage(choice === 'prolific' ? 'prolific_id' : 'consent');
+  }
+
+  function handleProlificIdSubmit(id) {
+    setProlificId(id);
+    setStage('consent');
+  }
+
+  async function handleConsent() {
+    setStage('loading');
+    setError(null);
+    try {
+      const [assignRes, questionList] = await Promise.all([
+        assignParticipant({
+          prolificPid: source === 'prolific' ? prolificId : undefined,
+          source,
+          consent: true
+        }),
+        fetchQuestions()
+      ]);
+      setParticipant({ internalId: assignRes.internal_id, condition: assignRes.condition });
+      setQuestions(questionList);
+      setStage('active');
+    } catch (err) {
+      setError(err.message);
+      setStage('error');
+    }
+  }
 
   async function handleAnswer(answerValue) {
     const question = questions[index];
@@ -62,6 +91,30 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {stage === 'welcome' && (
+        <div className="card">
+          <WelcomeScreen onContinue={() => setStage('source')} />
+        </div>
+      )}
+
+      {stage === 'source' && (
+        <div className="card">
+          <SourceScreen onSelect={handleSourceSelect} />
+        </div>
+      )}
+
+      {stage === 'prolific_id' && (
+        <div className="card">
+          <ProlificIdScreen initialValue={prolificId} onSubmit={handleProlificIdSubmit} />
+        </div>
+      )}
+
+      {stage === 'consent' && (
+        <div className="card">
+          <ConsentScreen onConsent={handleConsent} />
+        </div>
+      )}
+
       {stage === 'loading' && <div className="card">Loading study…</div>}
 
       {stage === 'error' && (

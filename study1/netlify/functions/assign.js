@@ -6,10 +6,23 @@ export async function handler(event) {
     return { statusCode: 405, body: JSON.stringify({ error: 'Method not allowed' }) };
   }
 
+  const prolificPid = event.queryStringParameters?.prolific_pid;
+  const source = event.queryStringParameters?.source;
+  const consent = event.queryStringParameters?.consent === 'true';
+
+  // Server-side gate matching the frontend's screening/consent flow — the UI
+  // shouldn't be able to reach /assign without both, but don't trust the
+  // client for it.
+  if (!consent) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'consent is required' }) };
+  }
+  if (!source || !['prolific', 'student', 'curious'].includes(source)) {
+    return { statusCode: 400, body: JSON.stringify({ error: 'source must be one of prolific, student, curious' }) };
+  }
+
   try {
     const supabase = getSupabaseClient();
     const internalId = randomUUID();
-    const prolificPid = event.queryStringParameters?.prolific_pid;
 
     // Balanced random assignment via the SQL-side advisory lock — see
     // assign_and_create_participant in sql/schema.sql. This is the one
@@ -21,6 +34,15 @@ export async function handler(event) {
 
     if (rpcError) {
       throw new Error(`assign_and_create_participant failed: ${rpcError.message}`);
+    }
+
+    const { error: consentError } = await supabase
+      .from('participants')
+      .update({ source, consent_given: true, consent_at: new Date().toISOString() })
+      .eq('id', internalId);
+
+    if (consentError) {
+      throw new Error(`participants consent update failed: ${consentError.message}`);
     }
 
     if (prolificPid) {

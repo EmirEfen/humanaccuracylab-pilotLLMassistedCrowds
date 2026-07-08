@@ -6,7 +6,7 @@ Built from `study1-spec.md`. Stack: Vite + React SPA, Netlify Functions, Supabas
 
 - `sql/schema.sql` — the exact schema and `assign_and_create_participant` function from the spec. Run this in the Supabase SQL editor before anything else.
 - `public/config/questions.json` — the swappable question config. Replace this file (and redeploy) for a new study; no code changes needed.
-- `src/` — React SPA: assign on load, render question sequence, chat panel for `llm_*` conditions, completion screen.
+- `src/` — React SPA: welcome page (verification captcha) → screening question → Prolific ID entry (if applicable) → consent form → assign → render question sequence → chat panel for `llm_*` conditions → completion screen. `/assign` isn't called until consent is given.
 - `netlify/functions/` — `assign.js`, `submit-response.js`, `chat.js`, `complete.js`, `export.js`, plus shared helpers in `netlify/functions/lib/` (not deployed as endpoints themselves).
 - `scripts/test-assign-concurrency.mjs` — concurrency test described in the spec's testing section.
 

@@ -6,7 +6,12 @@ create table participants (
   id uuid primary key default gen_random_uuid(),
   condition text not null check (condition in ('control','llm_anthropic','llm_openai')),
   completed boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Added by the screening/consent flow (migration: study1_add_source_consent_columns).
+  -- Not identifying data, so it stays on participants rather than participants_payment.
+  source text check (source in ('prolific','student','curious')),
+  consent_given boolean not null default false,
+  consent_at timestamptz
 );
 
 -- GDPR boundary: participants_payment is a separate table from

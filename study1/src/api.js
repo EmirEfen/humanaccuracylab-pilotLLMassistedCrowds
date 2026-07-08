@@ -18,9 +18,11 @@ async function asJson(res) {
   return body;
 }
 
-export async function assignParticipant(prolificPid) {
+export async function assignParticipant({ prolificPid, source, consent } = {}) {
   const params = new URLSearchParams();
   if (prolificPid) params.set('prolific_pid', prolificPid);
+  if (source) params.set('source', source);
+  if (consent) params.set('consent', 'true');
   const qs = params.toString();
   const res = await fetch(`${FN_BASE}/assign${qs ? `?${qs}` : ''}`);
   return asJson(res);
