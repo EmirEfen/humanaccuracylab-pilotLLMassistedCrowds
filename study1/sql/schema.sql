@@ -35,7 +35,11 @@ create table responses (
   -- {"selected": ["looked_up_online","other"], "other_text": "..."}
   question_type text not null check (question_type in ('probability','free_text','single_choice','numeric','multi_select','true_false')),
   answer_value text,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- response_time_ms (migration: study1_add_response_time_and_practice_flag)
+  -- is ms between the question page mounting and the answer being submitted.
+  -- Only set for the 10 real prediction questions, null on demographics rows.
+  response_time_ms integer
 );
 
 create table llm_messages (
@@ -44,7 +48,11 @@ create table llm_messages (
   role text not null check (role in ('user','assistant')),
   content text not null,
   message_index int not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- is_practice (migration: study1_add_response_time_and_practice_flag) marks
+  -- messages sent on the practice page. Practice is capped at 1 user message,
+  -- tracked separately from the 10-message real-study budget in chat.js.
+  is_practice boolean not null default false
 );
 
 -- Tab-switch / attention tracking (migration: study1_add_attention_events).

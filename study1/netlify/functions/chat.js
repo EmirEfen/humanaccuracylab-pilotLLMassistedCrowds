@@ -3,6 +3,9 @@ import { callAnthropic, callOpenAI } from './lib/llm.js';
 
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_USER_MESSAGES = 10;
+// The practice page gets its own, much smaller budget, tracked via the
+// is_practice flag so it never eats into the 10-message real-study budget.
+const MAX_PRACTICE_MESSAGES = 1;
 
 export async function handler(event) {
   if (event.httpMethod !== 'POST') {
@@ -16,7 +19,8 @@ export async function handler(event) {
     return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON body' }) };
   }
 
-  const { participant_id, message } = body;
+  const { participant_id, message, is_practice } = body;
+  const isPractice = !!is_practice;
 
   if (!participant_id || typeof message !== 'string' || !message.trim()) {
     return { statusCode: 400, body: JSON.stringify({ error: 'participant_id and message are required' }) };
@@ -48,12 +52,14 @@ export async function handler(event) {
       .from('llm_messages')
       .select('id', { count: 'exact', head: true })
       .eq('participant_id', participant_id)
-      .eq('role', 'user');
+      .eq('role', 'user')
+      .eq('is_practice', isPractice);
 
     if (countError) throw new Error(countError.message);
 
-    if ((userMessageCount ?? 0) >= MAX_USER_MESSAGES) {
-      return { statusCode: 403, body: JSON.stringify({ error: `message limit of ${MAX_USER_MESSAGES} reached` }) };
+    const cap = isPractice ? MAX_PRACTICE_MESSAGES : MAX_USER_MESSAGES;
+    if ((userMessageCount ?? 0) >= cap) {
+      return { statusCode: 403, body: JSON.stringify({ error: `message limit of ${cap} reached` }) };
     }
 
     // Determine next message_index (single incrementing counter per participant).
@@ -75,8 +81,8 @@ export async function handler(event) {
         : await callOpenAI(message);
 
     const { error: insertError } = await supabase.from('llm_messages').insert([
-      { participant_id, role: 'user', content: message, message_index: nextIndex },
-      { participant_id, role: 'assistant', content: reply, message_index: nextIndex + 1 }
+      { participant_id, role: 'user', content: message, message_index: nextIndex, is_practice: isPractice },
+      { participant_id, role: 'assistant', content: reply, message_index: nextIndex + 1, is_practice: isPractice }
     ]);
 
     if (insertError) throw new Error(insertError.message);

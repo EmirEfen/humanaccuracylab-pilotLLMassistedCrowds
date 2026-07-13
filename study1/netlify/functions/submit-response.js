@@ -14,7 +14,7 @@ export async function handler(event) {
     return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON body' }) };
   }
 
-  const { participant_id, question_id, question_type, answer_value } = body;
+  const { participant_id, question_id, question_type, answer_value, response_time_ms } = body;
 
   if (!participant_id || !question_id || !question_type) {
     return {
@@ -33,7 +33,8 @@ export async function handler(event) {
       participant_id,
       question_id,
       question_type,
-      answer_value: answer_value ?? null
+      answer_value: answer_value ?? null,
+      response_time_ms: Number.isFinite(response_time_ms) ? Math.round(response_time_ms) : null
     });
 
     if (error) throw new Error(error.message);

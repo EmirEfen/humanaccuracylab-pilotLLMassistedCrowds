@@ -1,4 +1,12 @@
 [
-  { "id": "q1", "type": "probability", "text": "How likely is X to happen? (0-100)" },
-  { "id": "q2", "type": "free_text", "text": "Explain your reasoning." }
+  { "id": "q1", "type": "probability", "text": "ADD TEXT HERE (probability question 1 — participant enters 0-100)" },
+  { "id": "q2", "type": "probability", "text": "ADD TEXT HERE (probability question 2 — participant enters 0-100)" },
+  { "id": "q3", "type": "probability", "text": "ADD TEXT HERE (probability question 3 — participant enters 0-100)" },
+  { "id": "q4", "type": "probability", "text": "ADD TEXT HERE (probability question 4 — participant enters 0-100)" },
+  { "id": "q5", "type": "probability", "text": "ADD TEXT HERE (probability question 5 — participant enters 0-100)" },
+  { "id": "q6", "type": "free_text", "text": "ADD TEXT HERE (open-ended numeric question 1 — participant enters any number)" },
+  { "id": "q7", "type": "free_text", "text": "ADD TEXT HERE (open-ended numeric question 2 — participant enters any number)" },
+  { "id": "q8", "type": "free_text", "text": "ADD TEXT HERE (open-ended numeric question 3 — participant enters any number)" },
+  { "id": "q9", "type": "free_text", "text": "ADD TEXT HERE (open-ended numeric question 4 — participant enters any number)" },
+  { "id": "q10", "type": "free_text", "text": "ADD TEXT HERE (open-ended numeric question 5 — participant enters any number)" }
 ]
