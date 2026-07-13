@@ -42,11 +42,16 @@ export async function submitResponse({ participantId, questionId, questionType, 
   return asJson(res);
 }
 
-export async function sendChatMessage({ participantId, message }) {
+export async function sendChatMessage({ participantId, questionId, message, isPractice }) {
   const res = await fetch(`${FN_BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ participant_id: participantId, message })
+    body: JSON.stringify({
+      participant_id: participantId,
+      question_id: questionId,
+      message,
+      is_practice: !!isPractice
+    })
   });
   return asJson(res);
 }

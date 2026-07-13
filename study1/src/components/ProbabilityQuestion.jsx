@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function ProbabilityQuestion({ question, onSubmit, submitting }) {
+export default function ProbabilityQuestion({ question, onSubmit, submitting, nextLabel = 'Next' }) {
   const [value, setValue] = useState('');
   const [touched, setTouched] = useState(false);
 
@@ -30,7 +30,7 @@ export default function ProbabilityQuestion({ question, onSubmit, submitting }) 
           disabled={!isValid || submitting}
           onClick={() => onSubmit(String(numeric))}
         >
-          {submitting ? 'Submitting…' : 'Next'}
+          {submitting ? 'Submitting…' : nextLabel}
         </button>
       </div>
     </div>

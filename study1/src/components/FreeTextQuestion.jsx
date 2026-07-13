@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function FreeTextQuestion({ question, onSubmit, submitting }) {
+export default function FreeTextQuestion({ question, onSubmit, submitting, nextLabel = 'Next' }) {
   const [value, setValue] = useState('');
   const isValid = value.trim().length > 0;
 
@@ -14,7 +14,7 @@ export default function FreeTextQuestion({ question, onSubmit, submitting }) {
       />
       <div style={{ marginTop: 16 }}>
         <button disabled={!isValid || submitting} onClick={() => onSubmit(value.trim())}>
-          {submitting ? 'Submitting…' : 'Next'}
+          {submitting ? 'Submitting…' : nextLabel}
         </button>
       </div>
     </div>

@@ -4,16 +4,20 @@ import { sendChatMessage } from '../api.js';
 const MAX_CHARS = 500;
 const MAX_USER_MESSAGES = 10;
 
-// UI-side enforcement of the 10-message/500-char caps is UX only — the real
-// enforcement lives server-side in /netlify/functions/chat.js.
-export default function ChatPanel({ participantId }) {
+// UI-side enforcement of the message/char caps is UX only — the real
+// enforcement lives server-side in /netlify/functions/chat.js, scoped by
+// (participant_id, question_id). Mount a fresh ChatPanel per question (give
+// it key={question.id} from the parent) so this is a brand-new conversation
+// every time — no messages, no draft, no send count carried over.
+export default function ChatPanel({ participantId, questionId, isPractice = false, maxMessages }) {
+  const cap = maxMessages ?? MAX_USER_MESSAGES;
   const [messages, setMessages] = useState([]); // {role, content}
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState(null);
 
   const userMessageCount = messages.filter((m) => m.role === 'user').length;
-  const capReached = userMessageCount >= MAX_USER_MESSAGES;
+  const capReached = userMessageCount >= cap;
   const overLength = draft.length > MAX_CHARS;
   const canSend = draft.trim().length > 0 && !overLength && !capReached && !sending;
 
@@ -25,7 +29,7 @@ export default function ChatPanel({ participantId }) {
     setMessages((prev) => [...prev, { role: 'user', content: text }]);
     setDraft('');
     try {
-      const { reply } = await sendChatMessage({ participantId, message: text });
+      const { reply } = await sendChatMessage({ participantId, questionId, message: text, isPractice });
       setMessages((prev) => [...prev, { role: 'assistant', content: reply }]);
     } catch (err) {
       setError(err.message);
@@ -39,6 +43,11 @@ export default function ChatPanel({ participantId }) {
       <div className="question-text" style={{ fontSize: 16 }}>
         Discuss with the assistant (optional)
       </div>
+      {messages.length === 0 && (
+        <p style={{ fontSize: 14, marginTop: 4 }}>
+          To start a conversation with an AI, type in your message in the text box below.
+        </p>
+      )}
       {error && <div className="error-banner">{error}</div>}
       <div className="chat-log">
         {messages.map((m, i) => (
@@ -55,7 +64,11 @@ export default function ChatPanel({ participantId }) {
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Type a message…"
+              placeholder={
+                messages.length === 0
+                  ? 'To start a conversation with an AI, type in your message in the text box below.'
+                  : 'Type a message…'
+              }
               disabled={sending}
             />
             <button onClick={handleSend} disabled={!canSend}>
@@ -67,7 +80,7 @@ export default function ChatPanel({ participantId }) {
               {draft.length}/{MAX_CHARS} characters
             </span>
             <span>
-              {userMessageCount}/{MAX_USER_MESSAGES} messages used
+              {userMessageCount}/{cap} messages used
             </span>
           </div>
         </>

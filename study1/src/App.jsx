@@ -195,13 +195,31 @@ export default function App() {
           {error && <div className="error-banner">{error}</div>}
 
           {questions[index].type === 'probability' && (
-            <ProbabilityQuestion question={questions[index]} onSubmit={handleAnswer} submitting={submitting} />
+            <ProbabilityQuestion
+              key={questions[index].id}
+              question={questions[index]}
+              onSubmit={handleAnswer}
+              submitting={submitting}
+              nextLabel="Go to the next question"
+            />
           )}
           {questions[index].type === 'free_text' && (
-            <FreeTextQuestion question={questions[index]} onSubmit={handleAnswer} submitting={submitting} />
+            <FreeTextQuestion
+              key={questions[index].id}
+              question={questions[index]}
+              onSubmit={handleAnswer}
+              submitting={submitting}
+              nextLabel="Go to the next question"
+            />
           )}
 
-          {showChat && <ChatPanel participantId={participant.internalId} />}
+          {showChat && (
+            <ChatPanel
+              key={questions[index].id}
+              participantId={participant.internalId}
+              questionId={questions[index].id}
+            />
+          )}
         </div>
       )}
 

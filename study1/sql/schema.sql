@@ -52,7 +52,14 @@ create table llm_messages (
   -- is_practice (migration: study1_add_response_time_and_practice_flag) marks
   -- messages sent on the practice page. Practice is capped at 1 user message,
   -- tracked separately from the 10-message real-study budget in chat.js.
-  is_practice boolean not null default false
+  is_practice boolean not null default false,
+  -- question_id (migration: study1_add_question_id_to_llm_messages) ties each
+  -- chat message to the question it was sent under. Each question gets its
+  -- own 10-message budget — the cap in chat.js is scoped by
+  -- (participant_id, question_id), not just participant_id, so the
+  -- conversation restarts fresh on every question instead of sharing one
+  -- study-wide budget.
+  question_id text
 );
 
 -- Tab-switch / attention tracking (migration: study1_add_attention_events).

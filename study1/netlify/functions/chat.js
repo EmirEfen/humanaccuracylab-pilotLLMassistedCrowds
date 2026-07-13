@@ -19,11 +19,15 @@ export async function handler(event) {
     return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON body' }) };
   }
 
-  const { participant_id, message, is_practice } = body;
+  const { participant_id, question_id, message, is_practice } = body;
   const isPractice = !!is_practice;
 
   if (!participant_id || typeof message !== 'string' || !message.trim()) {
     return { statusCode: 400, body: JSON.stringify({ error: 'participant_id and message are required' }) };
+  }
+
+  if (!question_id || typeof question_id !== 'string') {
+    return { statusCode: 400, body: JSON.stringify({ error: 'question_id is required' }) };
   }
 
   // --- Server-side checks BEFORE calling any LLM API ---
@@ -48,10 +52,13 @@ export async function handler(event) {
       return { statusCode: 403, body: JSON.stringify({ error: 'chat is not available for this condition' }) };
     }
 
+    // Cap is scoped per (participant, question) — each question is its own
+    // conversation with its own 10-message budget, not one study-wide total.
     const { count: userMessageCount, error: countError } = await supabase
       .from('llm_messages')
       .select('id', { count: 'exact', head: true })
       .eq('participant_id', participant_id)
+      .eq('question_id', question_id)
       .eq('role', 'user')
       .eq('is_practice', isPractice);
 
@@ -81,8 +88,8 @@ export async function handler(event) {
         : await callOpenAI(message);
 
     const { error: insertError } = await supabase.from('llm_messages').insert([
-      { participant_id, role: 'user', content: message, message_index: nextIndex, is_practice: isPractice },
-      { participant_id, role: 'assistant', content: reply, message_index: nextIndex + 1, is_practice: isPractice }
+      { participant_id, role: 'user', content: message, message_index: nextIndex, is_practice: isPractice, question_id },
+      { participant_id, role: 'assistant', content: reply, message_index: nextIndex + 1, is_practice: isPractice, question_id }
     ]);
 
     if (insertError) throw new Error(insertError.message);

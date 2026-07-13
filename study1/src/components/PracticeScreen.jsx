@@ -26,7 +26,14 @@ export default function PracticeScreen({ participantId, condition, onContinue })
 
       <ProbabilityQuestion question={PRACTICE_QUESTION} onSubmit={onContinue} submitting={false} />
 
-      {showChat && <ChatPanel participantId={participantId} isPractice maxMessages={1} />}
+      {showChat && (
+        <ChatPanel
+          participantId={participantId}
+          questionId={PRACTICE_QUESTION.id}
+          isPractice
+          maxMessages={1}
+        />
+      )}
     </div>
   );
 }
