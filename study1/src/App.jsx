@@ -187,7 +187,11 @@ export default function App() {
       )}
 
       {stage === 'active' && participant && questions.length > 0 && (
-        <div className="card">
+        // Keyed on the question id so the WHOLE subtree (question input +
+        // chat) remounts together on every question — one key per card,
+        // not one per sibling (siblings sharing a key is what caused the
+        // duplicate-question rendering bug).
+        <div className="card" key={questions[index].id}>
           <div className="meta-row">
             <span>Question {index + 1} of {questions.length}</span>
           </div>
@@ -196,7 +200,6 @@ export default function App() {
 
           {questions[index].type === 'probability' && (
             <ProbabilityQuestion
-              key={questions[index].id}
               question={questions[index]}
               onSubmit={handleAnswer}
               submitting={submitting}
@@ -205,7 +208,6 @@ export default function App() {
           )}
           {questions[index].type === 'free_text' && (
             <FreeTextQuestion
-              key={questions[index].id}
               question={questions[index]}
               onSubmit={handleAnswer}
               submitting={submitting}
@@ -215,7 +217,6 @@ export default function App() {
 
           {showChat && (
             <ChatPanel
-              key={questions[index].id}
               participantId={participant.internalId}
               questionId={questions[index].id}
             />

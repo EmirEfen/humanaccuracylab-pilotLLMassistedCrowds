@@ -45,7 +45,7 @@ export default function ChatPanel({ participantId, questionId, isPractice = fals
       </div>
       {messages.length === 0 && (
         <p style={{ fontSize: 14, marginTop: 4 }}>
-          To start a conversation with an AI, type in your message in the text box below.
+          To start a conversation with an AI, type your message in this text box.
         </p>
       )}
       {error && <div className="error-banner">{error}</div>}
@@ -66,7 +66,7 @@ export default function ChatPanel({ participantId, questionId, isPractice = fals
               onChange={(e) => setDraft(e.target.value)}
               placeholder={
                 messages.length === 0
-                  ? 'To start a conversation with an AI, type in your message in the text box below.'
+                  ? 'To start a conversation with an AI, type your message in this text box.'
                   : 'Type a message…'
               }
               disabled={sending}
